@@ -18,7 +18,6 @@
     background: #050505; overflow: hidden;
   }
 
-  /* 背景ステージ */
   #stage-wrapper {
     position: relative; width: 100%; height: 100%;
     max-width: 100vw; max-height: 100vh;
@@ -31,29 +30,71 @@
     transition: filter 0.3s ease;
   }
 
-  /* フィルムノイズ・周辺減光 */
   .vignette {
     position: fixed; inset: 0; pointer-events: none; z-index: 10;
     background: radial-gradient(circle, transparent 45%, rgba(0,0,0,0.85) 100%);
   }
 
-  /* 正解の怪しい光・揺れ（ヒント演出） */
+  /* 正解エリア（タップ判定＋奥の光の器） */
   #target-spot {
     position: absolute; z-index: 15; cursor: pointer;
-    border-radius: 50%;
     transform: translate(-50%, -50%);
-  }
-  .hint-active {
-    animation: eeriePulse 2.2s infinite ease-in-out;
-  }
-  @keyframes eeriePulse {
-    0%, 100% { box-shadow: 0 0 0px rgba(255,255,255,0); transform: translate(-50%, -50%) scale(1); }
-    45% { box-shadow: 0 0 28px 8px rgba(255,255,255,0.28); transform: translate(-50%, -50%) scale(1.05); }
-    50% { transform: translate(-48%, -51%) scale(1.08); }
-    55% { transform: translate(-52%, -49%) scale(1.02); }
+    overflow: hidden;
+    border-radius: 18px;
+    background: transparent;
   }
 
-  /* 上部テキスト */
+  /* 奥でさっと横切る動物シルエット */
+  #shadow-runner {
+    position: absolute;
+    top: 50%; left: 0;
+    width: 78%; height: 68%;
+    transform: translate(-130%, -50%) scaleX(1);
+    opacity: 0;
+    pointer-events: none;
+    filter: blur(1.2px) drop-shadow(0 0 8px rgba(0,0,0,0.95));
+  }
+
+  .shadow-active #shadow-runner {
+    animation: shadowDart var(--dart-duration, 3.6s) cubic-bezier(0.22, 0.75, 0.35, 1) infinite;
+  }
+
+  @keyframes shadowDart {
+    0% {
+      opacity: 0;
+      transform: translate(-135%, -50%) scale(0.82);
+    }
+    8% {
+      opacity: 0.88;
+    }
+    24% {
+      opacity: 0.92;
+      transform: translate(145%, -54%) scale(0.95);
+    }
+    30% {
+      opacity: 0;
+      transform: translate(175%, -54%) scale(0.95);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(175%, -54%) scale(0.95);
+    }
+  }
+
+  /* 光の滲み（ヒント開始後にうっすら灯る） */
+  .shadow-active::after {
+    content: "";
+    position: absolute; inset: 12%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,0.14) 0%, rgba(255,255,255,0) 72%);
+    animation: faintGlow 2.4s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes faintGlow {
+    0%, 100% { opacity: 0.25; }
+    50% { opacity: 0.85; }
+  }
+
   #prompt-text {
     position: fixed; top: 24px; left: 50%; transform: translateX(-50%);
     z-index: 20; font-size: 1.15rem; letter-spacing: 0.25em;
@@ -62,7 +103,6 @@
     pointer-events: none; transition: opacity 0.4s;
   }
 
-  /* 画面フラッシュ */
   #flash {
     position: fixed; inset: 0; background: #fff; opacity: 0;
     pointer-events: none; z-index: 50;
@@ -73,7 +113,6 @@
     100% { opacity: 0; }
   }
 
-  /* 画面シェイク */
   .shake { animation: shakeAnim 0.4s cubic-bezier(.36,.07,.19,.97) both; }
   @keyframes shakeAnim {
     10%, 90% { transform: translate3d(-6px, 4px, 0); }
@@ -82,7 +121,6 @@
     40%, 60% { transform: translate3d(10px, -4px, 0); }
   }
 
-  /* リザルト画面（枠を撤廃して大きく表示） */
   #result-overlay {
     position: fixed; inset: 0; z-index: 60;
     display: none; flex-direction: column;
@@ -109,7 +147,6 @@
     will-change: transform, opacity;
   }
 
-  /* タップ位置から「迫り過ぎ」まで拡大し、画面内に収まるアニメーション */
   .lunge-anim {
     animation: reverseJumpscare 0.72s cubic-bezier(0.18, 0.9, 0.25, 1.05) forwards;
   }
@@ -119,7 +156,6 @@
       opacity: 0;
     }
     38% {
-      /* 鼻のアップになるくらい迫り過ぎる */
       transform: translate(0px, 2vh) scale(3.4);
       opacity: 1;
     }
@@ -128,13 +164,11 @@
       opacity: 1;
     }
     100% {
-      /* 画面におさまる大きなサイズへ着地 */
       transform: translate(0px, -4vh) scale(1);
       opacity: 1;
     }
   }
 
-  /* 下部UI（枠なし・シンプル配置） */
   #result-ui {
     position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
     width: min(92vw, 480px);
@@ -162,12 +196,8 @@
   }
   button:active { transform: scale(0.95); }
 
-  #btn-copy-clean {
-    background: #fff; color: #111;
-  }
-  #btn-copy-mosaic {
-    background: #b91c1c; color: #fff;
-  }
+  #btn-copy-clean { background: #fff; color: #111; }
+  #btn-copy-mosaic { background: #b91c1c; color: #fff; }
   #btn-retry {
     background: rgba(255,255,255,0.2); color: #fff;
     border: 1px solid rgba(255,255,255,0.35);
@@ -183,7 +213,6 @@
   }
   #toast.show { opacity: 1; }
 
-  /* 画像読み込み補助UI（ローカルテスト用・邪魔にならない左下） */
   #dev-tools {
     position: fixed; bottom: 10px; left: 10px; z-index: 30;
     display: flex; gap: 6px; opacity: 0.45; transition: opacity 0.2s;
@@ -204,10 +233,14 @@
 
   <div id="stage-wrapper">
     <img id="bg-img" src="s1b.webp" alt="背景">
-    <div id="target-spot"></div>
+    <div id="target-spot" aria-label="怪しい影">
+      <svg id="shadow-runner" viewBox="0 0 180 90" fill="#040404">
+        <!-- 4つ足でさっと横切る動物の影 -->
+        <path d="M22,64 Q10,58 6,46 L13,44 Q18,53 27,56 L48,44 Q72,38 104,41 L126,28 L131,14 L138,24 L144,15 L146,29 L164,36 Q172,41 168,48 L150,51 L142,57 L146,82 L136,82 L131,61 L114,61 L110,82 L100,82 L102,59 L64,60 L58,82 L48,82 L51,62 L39,65 L35,82 L25,82 Z"/>
+      </svg>
+    </div>
   </div>
 
-  <!-- 開発・差し替え用（不要になったら削除OK） -->
   <div id="dev-tools">
     <label class="dev-btn">背景変更<input type="file" id="upload-bg" accept="image/*" hidden></label>
     <label class="dev-btn">画像変更<input type="file" id="upload-pop" accept="image/*" hidden></label>
@@ -216,13 +249,12 @@
 
 <div id="flash"></div>
 
-<!-- 枠なしリザルトオーバーレイ -->
 <div id="result-overlay">
   <div id="popup-stage">
     <img id="popup-img" src="s1j.webp" alt="正体">
   </div>
   <div id="result-ui">
-    <div id="result-caption">ただの柴犬</div>
+    <div id="result-caption">ただのワンちゃん</div>
     <div class="btn-group">
       <button id="btn-copy-clean">そのままコピー</button>
       <button id="btn-copy-mosaic">モザイク恐怖版コピー</button>
@@ -234,12 +266,11 @@
 <div id="toast">コピーしました</div>
 
 <script>
-// 20ステージ量産用の設定配列
 const STAGES = [
   {
     id: 1,
     bg: "s1b.webp",
-    target: { x: 52, y: 58, size: 16 }, // 画面の%指定
+    target: { x: 52, y: 58, w: 26, h: 14, dartDurationSec: 3.4 },
     popupImg: "s1j.webp",
     caption: "ただのワンちゃん",
     hintDelayMs: 2500
@@ -262,14 +293,12 @@ const resultUi = document.getElementById("result-ui");
 const resultCaption = document.getElementById("result-caption");
 const toast = document.getElementById("toast");
 
-// Web Audio APIで簡単な効果音（逆ジャンプスケア用）
 function playPopSound() {
   try {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === "suspended") audioCtx.resume();
 
     const now = audioCtx.currentTime;
-    // 一瞬の不穏な低音
     const sub = audioCtx.createOscillator();
     const subGain = audioCtx.createGain();
     sub.type = "triangle";
@@ -281,7 +310,6 @@ function playPopSound() {
     sub.start(now);
     sub.stop(now + 0.16);
 
-    // 拍子抜けする可愛い「ぽよん！」音
     const pop = audioCtx.createOscillator();
     const popGain = audioCtx.createGain();
     pop.type = "sine";
@@ -306,11 +334,12 @@ function setupStage(stage) {
 
   targetSpot.style.left = stage.target.x + "%";
   targetSpot.style.top = stage.target.y + "%";
-  targetSpot.style.width = stage.target.size + "vw";
-  targetSpot.style.height = stage.target.size + "vw";
-  targetSpot.style.minWidth = "72px";
-  targetSpot.style.minHeight = "72px";
-  targetSpot.classList.remove("hint-active");
+  targetSpot.style.width = stage.target.w + "vw";
+  targetSpot.style.height = stage.target.h + "vh";
+  targetSpot.style.minWidth = "110px";
+  targetSpot.style.minHeight = "68px";
+  targetSpot.style.setProperty("--dart-duration", (stage.target.dartDurationSec || 3.4) + "s");
+  targetSpot.classList.remove("shadow-active");
 
   resultOverlay.style.display = "none";
   resultUi.classList.remove("show");
@@ -319,28 +348,23 @@ function setupStage(stage) {
 
   clearTimeout(hintTimer);
   hintTimer = setTimeout(() => {
-    if (!found) targetSpot.classList.add("hint-active");
+    if (!found) targetSpot.classList.add("shadow-active");
   }, stage.hintDelayMs);
 }
 
-// タップした座標から手前へ一気に迫る演出
 function triggerReverseJumpscare(clientX, clientY) {
   if (found) return;
   found = true;
   clearTimeout(hintTimer);
+  targetSpot.classList.remove("shadow-active");
 
-  // 画面中央からタップ位置までのオフセットを計算
   const centerX = window.innerWidth / 2;
   const centerY = window.innerHeight / 2;
-  const offsetX = clientX - centerX;
-  const offsetY = clientY - centerY;
-
-  popupImg.style.setProperty("--start-x", `${offsetX}px`);
-  popupImg.style.setProperty("--start-y", `${offsetY}px`);
+  popupImg.style.setProperty("--start-x", `${clientX - centerX}px`);
+  popupImg.style.setProperty("--start-y", `${clientY - centerY}px`);
 
   playPopSound();
 
-  // フラッシュ & シェイク
   flash.classList.remove("flash-bang");
   void flash.offsetWidth;
   flash.classList.add("flash-bang");
@@ -352,12 +376,10 @@ function triggerReverseJumpscare(clientX, clientY) {
   promptText.style.opacity = "0";
   resultOverlay.style.display = "flex";
 
-  // アニメーション再トリガー
   popupImg.classList.remove("lunge-anim");
   void popupImg.offsetWidth;
   popupImg.classList.add("lunge-anim");
 
-  // UIを少し遅らせてフェードイン
   setTimeout(() => {
     resultUi.classList.add("show");
   }, 100);
@@ -368,7 +390,6 @@ targetSpot.addEventListener("pointerdown", (e) => {
   triggerReverseJumpscare(e.clientX, e.clientY);
 });
 
-// 画像の差し替え（ローカル確認用）
 document.getElementById("upload-bg").addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (file) bgImg.src = URL.createObjectURL(file);
@@ -378,14 +399,12 @@ document.getElementById("upload-pop").addEventListener("change", (e) => {
   if (file) popupImg.src = URL.createObjectURL(file);
 });
 
-// トースト表示
 function showToast(msg) {
   toast.textContent = msg;
   toast.classList.add("show");
   setTimeout(() => toast.classList.remove("show"), 2000);
 }
 
-// クリップボードへ画像コピー（そのまま / モザイク恐怖誤認用）
 async function copyImage(isMosaic) {
   try {
     const canvas = document.createElement("canvas");
@@ -395,12 +414,11 @@ async function copyImage(isMosaic) {
     const ctx = canvas.getContext("2d");
 
     if (isMosaic) {
-      // 恐怖誤認用：暗い背景＋荒いモザイク＋赤黒いビネット＋不穏な帯
       ctx.fillStyle = "#080808";
       ctx.fillRect(0, 0, size, size);
 
       const small = document.createElement("canvas");
-      const grid = 22; // 荒さ
+      const grid = 22;
       small.width = grid;
       small.height = grid;
       const sctx = small.getContext("2d");
@@ -409,14 +427,12 @@ async function copyImage(isMosaic) {
       ctx.imageSmoothingEnabled = false;
       ctx.drawImage(small, 40, 40, size - 80, size - 80);
 
-      // 赤黒いビネット
       const grad = ctx.createRadialGradient(size/2, size/2, size*0.2, size/2, size/2, size*0.65);
       grad.addColorStop(0, "rgba(0,0,0,0)");
       grad.addColorStop(1, "rgba(60,0,0,0.88)");
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, size, size);
 
-      // 警告帯
       ctx.fillStyle = "rgba(180, 0, 0, 0.9)";
       ctx.fillRect(0, size - 95, size, 60);
       ctx.fillStyle = "#fff";
