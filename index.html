@@ -434,4 +434,218 @@
             previewBox.classList.add('hidden');
             popupContainer.classList.remove('popup-animate');
             gameContainer.classList.remove('scare-shake-active');
-            flashOverlay.classList.remove('flash-ac
+            flashOverlay.classList.remove('flash-active');
+            resultCaption.textContent = target.caption;
+
+            hintTimer = setTimeout(() => {
+                if (!isCleared) {
+                    targetHotspot.classList.add('target-hint-active');
+                }
+            }, target.hintDelayMs);
+        }
+
+        /**
+         * 正解タップ時：逆ジャンプスケア発動
+         */
+        function triggerReverseJumpscare(e) {
+            if (e) e.stopPropagation();
+            if (isCleared) return;
+            isCleared = true;
+
+            if (hintTimer) clearTimeout(hintTimer);
+            targetHotspot.classList.remove('target-hint-active');
+
+            playCutePopSound();
+
+            gameContainer.classList.add('scare-shake-active');
+            flashOverlay.classList.add('flash-active');
+
+            setTimeout(() => {
+                resultOverlay.classList.remove('hidden');
+                void popupContainer.offsetWidth;
+                popupContainer.classList.add('popup-animate');
+            }, 50);
+        }
+
+        /**
+         * ハズレタップ時
+         */
+        function triggerMiss() {
+            if (isCleared) return;
+            playMissThud();
+            missOverlay.classList.remove('miss-flash');
+            gameContainer.classList.remove('miss-shake');
+            void missOverlay.offsetWidth;
+            missOverlay.classList.add('miss-flash');
+            gameContainer.classList.add('miss-shake');
+        }
+
+        // トースト表示
+        let toastTimer = null;
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.add('hidden'), 2200);
+        }
+
+        /**
+         * Canvas API による画像生成＆コピー（拡散用モザイク／そのまま）
+         */
+        async function copyShareImage(isMosaic) {
+            try {
+                const canvas = shareCanvas;
+                const ctx = canvas.getContext('2d');
+                const size = 600;
+                canvas.width = size;
+                canvas.height = size;
+
+                ctx.fillStyle = isMosaic ? '#070303' : '#121212';
+                ctx.fillRect(0, 0, size, size);
+
+                const img = popupImage;
+                const ratio = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+                let drawW = size * 0.84;
+                let drawH = drawW / ratio;
+                if (drawH > size * 0.84) {
+                    drawH = size * 0.84;
+                    drawW = drawH * ratio;
+                }
+                const dx = (size - drawW) / 2;
+                const dy = (size - drawH) / 2;
+
+                if (!isMosaic) {
+                    ctx.drawImage(img, dx, dy, drawW, drawH);
+                } else {
+                    // 強めのモザイク処理
+                    const off = document.createElement('canvas');
+                    const offCtx = off.getContext('2d');
+                    const block = 18;
+                    off.width = Math.max(1, Math.floor(size / block));
+                    off.height = Math.max(1, Math.floor(size / block));
+                    offCtx.fillStyle = '#070303';
+                    offCtx.fillRect(0, 0, off.width, off.height);
+                    offCtx.drawImage(img, dx / block, dy / block, drawW / block, drawH / block);
+
+                    ctx.imageSmoothingEnabled = false;
+                    ctx.drawImage(off, 0, 0, size, size);
+                    ctx.imageSmoothingEnabled = true;
+
+                    // 暗い赤色のホラービネット
+                    const grad = ctx.createRadialGradient(size/2, size/2, size*0.16, size/2, size/2, size*0.65);
+                    grad.addColorStop(0, 'rgba(0,0,0,0)');
+                    grad.addColorStop(0.68, 'rgba(95,0,0,0.58)');
+                    grad.addColorStop(1, 'rgba(0,0,0,0.92)');
+                    ctx.fillStyle = grad;
+                    ctx.fillRect(0, 0, size, size);
+
+                    // 走査線
+                    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+                    for (let y = 0; y < size; y += 6) {
+                        ctx.fillRect(0, y, size, 2);
+                    }
+
+                    // 警告テキスト帯
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+                    ctx.fillRect(0, size - 115, size, 115);
+
+                    ctx.font = 'bold 34px "Shippori Mincho", serif';
+                    ctx.fillStyle = '#ef4444';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('【閲覧注意】', size / 2, size - 62);
+
+                    ctx.font = 'bold 22px "Shippori Mincho", serif';
+                    ctx.fillStyle = '#e5e5e5';
+                    ctx.fillText('異常を確認', size / 2, size - 26);
+
+                    // サムネイルプレビューを表示
+                    previewThumb.src = canvas.toDataURL('image/png');
+                    previewBox.classList.remove('hidden');
+                }
+
+                canvas.toBlob(async (blob) => {
+                    if (!blob) {
+                        showToast('画像生成に失敗しました');
+                        return;
+                    }
+                    try {
+                        if (navigator.clipboard && window.ClipboardItem) {
+                            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                            showToast(isMosaic ? 'モザイク画像をコピーしました！' : '画像をコピーしました！');
+                        } else {
+                            throw new Error('Clipboard API unavailable');
+                        }
+                    } catch (err) {
+                        // クリップボード制限時はダウンロードにフォールバック
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = isMosaic ? 'scary_mosaic.png' : 'cute_dog.png';
+                        a.click();
+                        URL.revokeObjectURL(url);
+                        showToast('画像をダウンロードしました！');
+                    }
+                }, 'image/png');
+            } catch (err) {
+                console.error(err);
+                showToast('エラーが発生しました');
+            }
+        }
+
+        // ファイル選択・差し替え
+        function loadFileIntoImage(file, imgEl) {
+            if (!file || !file.type.startsWith('image/')) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imgEl.dataset.fallbackUsed = "";
+                imgEl.src = e.target.result;
+                showToast('画像を差し替えました');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // イベントリスナー登録
+        targetHotspot.addEventListener('click', triggerReverseJumpscare);
+        stageArea.addEventListener('click', (e) => {
+            if (e.target !== targetHotspot) triggerMiss();
+        });
+        document.getElementById('retryBtn').addEventListener('click', () => loadStage(currentStageIndex));
+        document.getElementById('copyNormalBtn').addEventListener('click', () => copyShareImage(false));
+        document.getElementById('copyMosaicBtn').addEventListener('click', () => copyShareImage(true));
+        document.getElementById('toggleImageMenuBtn').addEventListener('click', () => {
+            imageMenu.classList.toggle('hidden');
+        });
+        document.getElementById('bgFileInput').addEventListener('change', (e) => {
+            loadFileIntoImage(e.target.files[0], bgImage);
+        });
+        document.getElementById('popupFileInput').addEventListener('change', (e) => {
+            loadFileIntoImage(e.target.files[0], popupImage);
+        });
+
+        // ドラッグ＆ドロップ対応
+        window.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropOverlay.classList.remove('hidden');
+        });
+        window.addEventListener('dragleave', (e) => {
+            if (e.relatedTarget === null) dropOverlay.classList.add('hidden');
+        });
+        window.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropOverlay.classList.add('hidden');
+            const file = e.dataTransfer.files[0];
+            if (!file) return;
+            if (e.clientY < window.innerHeight / 2) {
+                loadFileIntoImage(file, bgImage);
+            } else {
+                loadFileIntoImage(file, popupImage);
+            }
+        });
+
+        window.onload = () => {
+            loadStage(currentStageIndex);
+        };
+    </script>
+</body>
+</html>
+```
