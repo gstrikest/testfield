@@ -4,255 +4,279 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>おかしい所をタップしろ</title>
+    <title>逆ジャンプスケア</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Fonts: 明朝体（不穏な演出用） -->
+    <!-- Google Fonts: 不穏な演出用の明朝体 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700;800&display=swap" rel="stylesheet">
 
     <style>
-        /* 基本設定とフォント */
-        body {
-            font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
-            background-color: #050505;
+        /* 基本レイアウト・モバイル対応（100dvh） */
+        html, body {
+            height: 100dvh;
+            width: 100%;
+            margin: 0;
+            padding: 0;
+            background-color: #000000;
             color: #e5e5e5;
+            font-family: 'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif;
             overflow: hidden;
             touch-action: manipulation;
             user-select: none;
             -webkit-user-select: none;
         }
 
-        /* ビネット効果（四隅を暗くして不気味さを演出） */
+        /* ビネット効果（四隅を暗く落とす） */
         .vignette {
-            background: radial-gradient(circle, rgba(0,0,0,0) 35%, rgba(0,0,0,0.85) 100%);
+            background: radial-gradient(circle, rgba(0,0,0,0) 35%, rgba(0,0,0,0.86) 100%);
             pointer-events: none;
         }
 
-        /* CRT風の走査線オーバーレイ */
+        /* 走査線オーバーレイ */
         .scanlines {
             background: repeating-linear-gradient(
                 to bottom,
                 rgba(0, 0, 0, 0) 0px,
                 rgba(0, 0, 0, 0) 2px,
-                rgba(0, 0, 0, 0.25) 3px,
-                rgba(0, 0, 0, 0.25) 4px
+                rgba(0, 0, 0, 0.24) 3px,
+                rgba(0, 0, 0, 0.24) 4px
             );
             pointer-events: none;
         }
 
-        /* 微弱なノイズアニメーション */
+        /* 微弱なフィルムグレイン・ノイズ */
         @keyframes noiseShift {
             0%, 100% { transform: translate(0, 0); }
-            20% { transform: translate(-1%, 1%); }
-            40% { transform: translate(1%, -1%); }
-            60% { transform: translate(-1%, -1%); }
-            80% { transform: translate(1%, 1%); }
+            25% { transform: translate(-1%, 1%); }
+            50% { transform: translate(1%, -1%); }
+            75% { transform: translate(-1%, -1%); }
         }
         .noise-overlay {
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.08'/%3E%3C/svg%3E");
-            animation: noiseShift 0.2s infinite steps(2);
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.075'/%3E%3C/svg%3E");
+            animation: noiseShift 0.22s infinite steps(2);
             pointer-events: none;
         }
 
-        /* 不穏なテキストの微弱な揺らぎ */
+        /* 上部プロンプトの微弱な明滅 */
         @keyframes textFlicker {
-            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 0.92; text-shadow: 0 0 8px rgba(220, 38, 38, 0.4); }
-            20%, 24%, 55% { opacity: 0.4; text-shadow: none; }
+            0%, 19%, 21%, 23%, 25%, 54%, 56%, 100% { opacity: 0.9; text-shadow: 0 0 10px rgba(200, 30, 30, 0.45); }
+            20%, 24%, 55% { opacity: 0.45; text-shadow: none; }
         }
         .horror-text {
-            animation: textFlicker 4s infinite;
+            animation: textFlicker 4.5s infinite;
         }
 
-        /* 正解エリアのヒント演出（数秒後に発動：不気味な光と微弱な震え） */
+        /* ヒント演出：数秒後に薄っすら光って微細に震える */
         @keyframes hintPulse {
-            0% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.1; box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.1); }
-            50% { transform: translate(-50%, -50%) scale(1.05); opacity: 0.55; box-shadow: 0 0 25px 8px rgba(255, 240, 200, 0.45); }
-            100% { transform: translate(-50%, -50%) scale(0.95); opacity: 0.1; box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.1); }
+            0% { opacity: 0.08; box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.12); transform: translate(-50%, -50%) scale(0.94); }
+            50% { opacity: 0.55; box-shadow: 0 0 26px 8px rgba(255, 238, 195, 0.48); transform: translate(-50%, -50%) scale(1.06); }
+            100% { opacity: 0.08; box-shadow: 0 0 8px 2px rgba(255, 255, 255, 0.12); transform: translate(-50%, -50%) scale(0.94); }
         }
-        @keyframes hintShake {
+        @keyframes hintJitter {
             0%, 100% { margin-left: 0; margin-top: 0; }
-            25% { margin-left: -2px; margin-top: 1px; }
-            50% { margin-left: 2px; margin-top: -1px; }
-            75% { margin-left: -1px; margin-top: -2px; }
+            25% { margin-left: -1.5px; margin-top: 1px; }
+            50% { margin-left: 1.5px; margin-top: -1px; }
+            75% { margin-left: -1px; margin-top: -1.5px; }
         }
         .target-hint-active {
-            background: radial-gradient(circle, rgba(255,255,255,0.45) 0%, rgba(255,200,150,0.15) 45%, rgba(0,0,0,0) 70%);
-            animation: hintPulse 1.8s infinite ease-in-out, hintShake 0.15s infinite;
+            background: radial-gradient(circle, rgba(255,255,255,0.42) 0%, rgba(255,210,160,0.14) 48%, rgba(0,0,0,0) 72%);
+            animation: hintPulse 1.9s infinite ease-in-out, hintJitter 0.14s infinite;
         }
 
-        /* ハズレ時の暗転フラッシュ */
+        /* ハズレ時の小さな画面シェイクと暗転 */
+        @keyframes missShake {
+            0%, 100% { transform: translate(0, 0); }
+            20% { transform: translate(-4px, 2px); }
+            40% { transform: translate(4px, -2px); }
+            60% { transform: translate(-3px, -1px); }
+            80% { transform: translate(3px, 1px); }
+        }
+        .miss-shake {
+            animation: missShake 0.25s ease-out;
+        }
         @keyframes missFlash {
-            0% { background-color: rgba(120, 0, 0, 0.35); }
+            0% { background-color: rgba(110, 0, 0, 0.28); }
             100% { background-color: rgba(0, 0, 0, 0); }
         }
-        .miss-effect {
-            animation: missFlash 0.35s ease-out;
+        .miss-flash {
+            animation: missFlash 0.3s ease-out;
         }
 
-        /* 正解時（逆ジャンプスケア）の画面シェイク */
-        @keyframes screenShake {
-            0% { transform: translate(0, 0) rotate(0deg); }
-            10% { transform: translate(-12px, -10px) rotate(-1.5deg); }
-            20% { transform: translate(12px, 8px) rotate(1.5deg); }
-            30% { transform: translate(-10px, 12px) rotate(-1deg); }
-            40% { transform: translate(10px, -12px) rotate(1deg); }
-            50% { transform: translate(-6px, 6px) rotate(-0.5deg); }
-            60% { transform: translate(6px, -6px) rotate(0.5deg); }
-            100% { transform: translate(0, 0) rotate(0deg); }
-        }
-        .shake-active {
-            animation: screenShake 0.55s cubic-bezier(.36,.07,.19,.97) both;
-        }
-
-        /* 子犬が飛び出すアニメーション */
-        @keyframes popOutCute {
-            0% { transform: scale(0.05) translateY(150px) rotate(-12deg); opacity: 0; }
-            60% { transform: scale(1.18) translateY(-15px) rotate(3deg); opacity: 1; }
-            80% { transform: scale(0.95) translateY(5px) rotate(-1deg); opacity: 1; }
-            100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
-        }
-        .popup-animate {
-            animation: popOutCute 0.48s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-        }
-
-        /* 飛び出し時の白いフラッシュ */
-        @keyframes flashWhite {
-            0% { opacity: 0.9; }
+        /* 正解時（逆ジャンプスケア）の白フラッシュと画面シェイク */
+        @keyframes whiteFlash {
+            0% { opacity: 0.95; }
             100% { opacity: 0; }
         }
         .flash-active {
-            animation: flashWhite 0.4s ease-out forwards;
+            animation: whiteFlash 0.42s ease-out forwards;
+        }
+        @keyframes scareShake {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            15% { transform: translate(-10px, -8px) rotate(-1.2deg); }
+            30% { transform: translate(10px, 6px) rotate(1.2deg); }
+            45% { transform: translate(-8px, 10px) rotate(-0.8deg); }
+            60% { transform: translate(8px, -6px) rotate(0.8deg); }
+            80% { transform: translate(-4px, 4px) rotate(-0.4deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+        .scare-shake-active {
+            animation: scareShake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        /* ワンちゃんがカメラへ飛び出すバウンシーアニメーション */
+        @keyframes popOutDog {
+            0% { transform: scale(0.08) translateY(140px) rotate(-10deg); opacity: 0; }
+            55% { transform: scale(1.18) translateY(-12px) rotate(3deg); opacity: 1; }
+            78% { transform: scale(0.94) translateY(4px) rotate(-1.5deg); opacity: 1; }
+            100% { transform: scale(1) translateY(0) rotate(0deg); opacity: 1; }
+        }
+        .popup-animate {
+            animation: popOutDog 0.46s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
         }
     </style>
 </head>
-<body class="w-screen h-screen flex flex-col items-center justify-center relative bg-black">
+<body class="bg-black flex items-center justify-center relative">
 
-    <!-- メインゲームコンテナ（アスペクト比を維持しつつレスポンシブに最大化） -->
-    <div id="gameContainer" class="relative w-full h-full max-w-5xl max-h-screen flex items-center justify-center overflow-hidden bg-black shadow-2xl">
+    <!-- メインビューポート -->
+    <div id="gameContainer" class="relative w-full h-full max-w-5xl flex items-center justify-center overflow-hidden bg-black">
 
-        <!-- 背景画像エリア（クリック・タップ判定の基準） -->
+        <!-- ステージ表示エリア（タップ判定基準） -->
         <div id="stageArea" class="relative w-full h-full flex items-center justify-center cursor-crosshair overflow-hidden">
-            <!-- 背景PNG/JPEG画像 -->
-            <img id="bgImage" src="44e312d7.jpeg" alt="夜の不気味な路地裏"
-                 class="w-full h-full object-cover select-none pointer-events-none transition-opacity duration-300"
+            <!-- 背景画像 -->
+            <img id="bgImage" src="s1b.webp" alt="背景"
+                 class="w-full h-full object-cover select-none pointer-events-none"
                  onerror="handleBgFallback()">
 
-            <!-- 正解ターゲット（透明なタップ領域＋数秒後に光る・震えるヒント） -->
+            <!-- 正解ターゲット（透明なタップ領域＋ヒント発光） -->
             <div id="targetHotspot"
-                 class="absolute rounded-full cursor-pointer z-20 transition-all duration-300"
+                 class="absolute rounded-full z-20 cursor-pointer"
                  style="left: 52%; top: 58%; width: 14%; height: 14%; transform: translate(-50%, -50%);">
             </div>
 
-            <!-- 画面オーバーレイ（ホラー演出） -->
+            <!-- ホラー演出オーバーレイ -->
             <div class="vignette absolute inset-0 z-10"></div>
             <div class="scanlines absolute inset-0 z-10"></div>
             <div class="noise-overlay absolute inset-0 z-10"></div>
 
-            <!-- ハズレ時フラッシュレイヤー -->
+            <!-- ハズレ赤フラッシュ -->
             <div id="missOverlay" class="absolute inset-0 z-20 pointer-events-none"></div>
 
-            <!-- 正解時フラッシュレイヤー -->
+            <!-- 正解白フラッシュ -->
             <div id="flashOverlay" class="absolute inset-0 bg-white opacity-0 z-30 pointer-events-none"></div>
         </div>
 
-        <!-- 上部メッセージ（余計なゲーム性なし：これだけ） -->
-        <div id="promptBar" class="absolute top-6 sm:top-8 left-0 right-0 flex justify-center z-30 pointer-events-none px-4">
-            <h1 class="horror-text text-xl sm:text-3xl font-bold tracking-[0.25em] text-neutral-100 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] bg-black/40 px-5 py-2 rounded border border-red-900/40">
+        <!-- 上部の控えめな指示テキストのみ -->
+        <div id="promptBar" class="absolute top-6 left-0 right-0 flex justify-center z-30 pointer-events-none px-4">
+            <p class="horror-text text-lg sm:text-2xl font-bold tracking-[0.28em] text-neutral-100/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.95)] bg-black/35 px-4 py-1.5 rounded border border-red-900/30">
                 おかしい所をタップしろ
-            </h1>
+            </p>
         </div>
 
-        <!-- 左下：画像差し替え用の控えめな開発・テストメニュー -->
-        <div id="devControls" class="absolute bottom-3 left-3 z-40 flex flex-wrap gap-2">
-            <label class="cursor-pointer bg-black/70 hover:bg-neutral-900/90 text-neutral-400 hover:text-white text-xs px-3 py-1.5 rounded border border-neutral-700/70 transition backdrop-blur-sm">
-                背景画像を変更
-                <input type="file" id="bgFileInput" accept="image/*" class="hidden">
-            </label>
-            <label class="cursor-pointer bg-black/70 hover:bg-neutral-900/90 text-neutral-400 hover:text-white text-xs px-3 py-1.5 rounded border border-neutral-700/70 transition backdrop-blur-sm">
-                飛び出す画像を変更
-                <input type="file" id="popupFileInput" accept="image/*" class="hidden">
-            </label>
+        <!-- 左下：控えめな「画像変更」フローティングボタン -->
+        <div class="absolute bottom-3 left-3 z-40">
+            <button id="toggleImageMenuBtn"
+                    class="bg-black/65 hover:bg-neutral-900/90 text-neutral-400 hover:text-white text-xs px-3 py-1.5 rounded border border-neutral-700/70 backdrop-blur-sm transition flex items-center gap-1.5 cursor-pointer">
+                <span>画像変更</span>
+            </button>
+            <div id="imageMenu" class="hidden mt-2 bg-black/85 border border-neutral-700 rounded p-2.5 flex flex-col gap-2 backdrop-blur-md shadow-xl">
+                <label class="cursor-pointer text-xs text-neutral-200 hover:text-amber-300 transition flex items-center justify-between gap-3">
+                    <span>背景 (s1b.webp)</span>
+                    <span class="px-2 py-0.5 bg-neutral-800 rounded text-[10px]">選択</span>
+                    <input type="file" id="bgFileInput" accept="image/*" class="hidden">
+                </label>
+                <label class="cursor-pointer text-xs text-neutral-200 hover:text-amber-300 transition flex items-center justify-between gap-3">
+                    <span>犬 (s1j.webp)</span>
+                    <span class="px-2 py-0.5 bg-neutral-800 rounded text-[10px]">選択</span>
+                    <input type="file" id="popupFileInput" accept="image/*" class="hidden">
+                </label>
+            </div>
         </div>
 
-        <!-- ドラッグ＆ドロップ案内オーバーレイ -->
+        <!-- ドラッグ＆ドロップ案内 -->
         <div id="dropOverlay" class="hidden absolute inset-0 bg-black/80 border-4 border-dashed border-red-500 z-50 flex flex-col items-center justify-center text-white pointer-events-none">
-            <p class="text-2xl font-bold tracking-widest">画像をドロップして差し替え</p>
-            <p class="text-sm text-neutral-400 mt-2">上半分＝背景 / 下半分＝飛び出す画像</p>
+            <p class="text-xl font-bold tracking-widest">画像をドロップして差し替え</p>
+            <p class="text-xs text-neutral-400 mt-2">上半分＝背景 / 下半分＝飛び出す画像</p>
         </div>
 
-        <!-- 発見後（逆ジャンプスケア発動＆リザルト・シェア画面） -->
-        <div id="resultOverlay" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
-            <!-- 飛び出す可愛い画像 -->
-            <div class="relative flex flex-col items-center max-w-md w-full">
-                <div id="popupContainer" class="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center mb-4">
-                    <img id="popupImage" src="35f27dae.png" alt="飛び出した子犬"
-                         class="max-w-full max-h-full object-contain drop-shadow-[0_0_25px_rgba(255,255,255,0.5)]"
+        <!-- 発見後（逆ジャンプスケア＆拡散コピーオーバーレイ） -->
+        <div id="resultOverlay" class="hidden absolute inset-0 z-50 flex flex-col items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+            <div class="flex flex-col items-center max-w-md w-full">
+                <!-- 飛び出すワンちゃん -->
+                <div id="popupContainer" class="relative w-64 h-64 sm:w-80 sm:h-80 flex items-center justify-center mb-3">
+                    <img id="popupImage" src="s1j.webp" alt="ただのワンちゃん"
+                         class="max-w-full max-h-full object-contain drop-shadow-[0_0_24px_rgba(255,255,255,0.45)]"
                          onerror="handlePopupFallback()">
                 </div>
 
-                <!-- 発見キャプション -->
-                <p id="resultCaption" class="text-lg sm:text-xl font-bold text-white tracking-wider mb-5 text-center drop-shadow">
-                    ただのとびきり可愛い子犬でした。
+                <!-- キャプション -->
+                <p id="resultCaption" class="text-lg sm:text-xl font-bold text-white tracking-wider mb-5 text-center">
+                    ただのワンちゃん
                 </p>
 
-                <!-- シェア・コピーボタン群 -->
+                <!-- シェア・コピーボタン -->
                 <div class="flex flex-col sm:flex-row gap-3 w-full max-w-sm">
                     <button id="copyNormalBtn"
-                            class="flex-1 bg-amber-500 hover:bg-amber-400 active:scale-95 text-black font-bold py-3 px-4 rounded-lg shadow-lg transition flex items-center justify-center gap-2 text-sm cursor-pointer">
-                        <span>🐾</span> そのままコピー（癒やし用）
+                            class="flex-1 bg-amber-400 hover:bg-amber-300 active:scale-95 text-black font-bold py-3 px-4 rounded-lg shadow-lg transition text-sm cursor-pointer">
+                        そのままコピー
                     </button>
                     <button id="copyMosaicBtn"
-                            class="flex-1 bg-red-900 hover:bg-red-800 active:scale-95 text-red-100 border border-red-600/70 font-bold py-3 px-4 rounded-lg shadow-lg transition flex items-center justify-center gap-2 text-sm cursor-pointer">
-                        <span>⚠️</span> モザイクでコピー（誤認用）
+                            class="flex-1 bg-red-900 hover:bg-red-800 active:scale-95 text-red-50 border border-red-600/70 font-bold py-3 px-4 rounded-lg shadow-lg transition text-sm cursor-pointer">
+                        モザイクをかけてコピー（拡散用）
                     </button>
                 </div>
 
-                <!-- もう一度試すボタン -->
+                <!-- 生成プレビューサムネイル（モザイク生成時に表示） -->
+                <div id="previewBox" class="hidden mt-4 flex flex-col items-center">
+                    <p class="text-[11px] text-neutral-400 mb-1.5 tracking-wider">生成された拡散用イメージ</p>
+                    <img id="previewThumb" alt="拡散用プレビュー" class="w-28 h-28 object-cover rounded border border-red-900/70 shadow-lg">
+                </div>
+
+                <!-- リセットボタン -->
                 <button id="retryBtn"
-                        class="mt-6 text-neutral-400 hover:text-white underline underline-offset-4 text-sm tracking-widest transition py-2 px-4 cursor-pointer">
-                    もう一度試す
+                        class="mt-5 text-neutral-400 hover:text-white underline underline-offset-4 text-sm tracking-widest transition py-2 px-4 cursor-pointer">
+                    もう一度
                 </button>
             </div>
         </div>
 
-        <!-- クリップボードコピー成功トースト通知 -->
-        <div id="toast" class="hidden fixed bottom-8 left-1/2 -translate-x-1/2 bg-white text-black font-bold px-6 py-2.5 rounded-full shadow-2xl z-[60] text-sm tracking-wider transition-all duration-300">
+        <!-- トースト通知 -->
+        <div id="toast" class="hidden fixed bottom-8 left-1/2 -translate-x-1/2 bg-white text-black font-bold px-5 py-2 rounded-full shadow-2xl z-[60] text-sm tracking-wider">
             コピーしました！
         </div>
-
     </div>
 
-    <!-- Canvas API 処理用の非表示キャンバス -->
+    <!-- Canvas API 処理用 -->
     <canvas id="shareCanvas" class="hidden"></canvas>
 
     <script>
         /**
-         * ステージ設定データ（JSON配列構造）
-         * 今後この配列にオブジェクトを追加するだけで、20ステージ以上に簡単に拡張できます。
+         * ステージ設定配列（JSON構造）
+         * 今後ステージを増やす際はこの配列に追加するだけで拡張可能
          */
         const STAGES = [
             {
-                id: 1,
-                bgSrc: '44e312d7.jpeg',
-                popupSrc: '35f27dae.png',
-                caption: 'ただのとびきり可愛い子犬でした。',
-                mosaicTitle: '【閲覧注意】路地裏で撮影された異常',
-                hintDelayMs: 2500, // 何ミリ秒後にヒント（光＋震え）が出るか
+                bg: "s1b.webp",
                 targets: [
-                    { x: 52, y: 58, sizePercent: 15 } // 正解座標（画面左から52%, 上から58%）
+                    {
+                        x: 52,
+                        y: 58,
+                        radius: 14,
+                        hintDelayMs: 2500,
+                        hintType: "glow",
+                        popupImg: "s1j.webp",
+                        caption: "ただのワンちゃん"
+                    }
                 ]
             }
         ];
 
-        // 現在のステージ状態
+        // 状態管理
         let currentStageIndex = 0;
         let isCleared = false;
         let hintTimer = null;
         let audioCtx = null;
-        let ambientOsc = null;
-        let ambientGain = null;
 
         // DOM要素
         const gameContainer = document.getElementById('gameContainer');
@@ -265,13 +289,15 @@
         const resultOverlay = document.getElementById('resultOverlay');
         const popupContainer = document.getElementById('popupContainer');
         const resultCaption = document.getElementById('resultCaption');
+        const previewBox = document.getElementById('previewBox');
+        const previewThumb = document.getElementById('previewThumb');
         const toast = document.getElementById('toast');
         const dropOverlay = document.getElementById('dropOverlay');
         const shareCanvas = document.getElementById('shareCanvas');
+        const imageMenu = document.getElementById('imageMenu');
 
         /**
-         * 画像読み込み失敗時のフォールバック（SVG生成）
-         * もしローカルファイルがまだ同じフォルダに無い場合でも、すぐ遊べるようにする
+         * 画像が見つからない環境向けの簡易SVGフォールバック
          */
         function handleBgFallback() {
             if (bgImage.dataset.fallbackUsed) return;
@@ -279,18 +305,17 @@
             const svg = `
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
                     <defs>
-                        <radialGradient id="lamp" cx="50%" cy="35%" r="45%">
-                            <stop offset="0%" stop-color="#3a3d45"/>
-                            <stop offset="100%" stop-color="#050608"/>
+                        <radialGradient id="g" cx="50%" cy="35%" r="50%">
+                            <stop offset="0%" stop-color="#2c2f36"/>
+                            <stop offset="100%" stop-color="#050507"/>
                         </radialGradient>
                     </defs>
-                    <rect width="1280" height="720" fill="url(#lamp)"/>
-                    <polygon points="0,0 480,260 480,520 0,720" fill="#121418"/>
-                    <polygon points="1280,0 800,260 800,520 1280,720" fill="#101216"/>
-                    <polygon points="0,720 480,520 800,520 1280,720" fill="#181a1f"/>
-                    <circle cx="640" cy="180" r="18" fill="#ffe8a3" opacity="0.7"/>
-                    <text x="640" y="650" text-anchor="middle" fill="#666" font-size="22" font-family="sans-serif">
-                        左下の「背景画像を変更」から路地裏の画像を読み込めます
+                    <rect width="1280" height="720" fill="url(#g)"/>
+                    <polygon points="0,0 470,250 470,520 0,720" fill="#101216"/>
+                    <polygon points="1280,0 810,250 810,520 1280,720" fill="#0d0f13"/>
+                    <circle cx="640" cy="185" r="16" fill="#ffe6a0" opacity="0.7"/>
+                    <text x="640" y="655" text-anchor="middle" fill="#6b7280" font-size="22" font-family="sans-serif">
+                        左下の「画像変更」から s1b.webp を読み込めます
                     </text>
                 </svg>`;
             bgImage.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -302,21 +327,21 @@
             const svg = `
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300">
                     <circle cx="150" cy="160" r="95" fill="#e6b88a"/>
-                    <ellipse cx="70" cy="115" rx="35" ry="60" transform="rotate(-25 70 115)" fill="#c9935d"/>
-                    <ellipse cx="230" cy="115" rx="35" ry="60" transform="rotate(25 230 115)" fill="#c9935d"/>
-                    <circle cx="115" cy="145" r="14" fill="#1a1a1a"/>
+                    <ellipse cx="70" cy="115" rx="34" ry="58" transform="rotate(-24 70 115)" fill="#c8925a"/>
+                    <ellipse cx="230" cy="115" rx="34" ry="58" transform="rotate(24 230 115)" fill="#c8925a"/>
+                    <circle cx="115" cy="145" r="13" fill="#1a1a1a"/>
                     <circle cx="111" cy="140" r="4" fill="#fff"/>
-                    <circle cx="185" cy="145" r="14" fill="#1a1a1a"/>
+                    <circle cx="185" cy="145" r="13" fill="#1a1a1a"/>
                     <circle cx="181" cy="140" r="4" fill="#fff"/>
                     <ellipse cx="150" cy="175" rx="18" ry="12" fill="#222"/>
-                    <path d="M125 198 Q150 225 175 198" stroke="#222" stroke-width="6" fill="none" stroke-linecap="round"/>
-                    <ellipse cx="150" cy="212" rx="14" ry="18" fill="#ff7b9c"/>
+                    <path d="M126 198 Q150 224 174 198" stroke="#222" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <ellipse cx="150" cy="212" rx="13" ry="17" fill="#ff7a9e"/>
                 </svg>`;
             popupImage.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
         }
 
         /**
-         * Web Audio API 初期化・効果音生成
+         * Web Audio API 初期化・効果音
          */
         function initAudio() {
             if (!audioCtx) {
@@ -328,117 +353,85 @@
             }
         }
 
-        // 不穏な低音（ハズレ時）
-        function playHorrorMissSound() {
+        // ハズレ時の鈍い低音
+        function playMissThud() {
             initAudio();
             const now = audioCtx.currentTime;
             const osc = audioCtx.createOscillator();
             const gain = audioCtx.createGain();
             osc.type = 'sawtooth';
-            osc.frequency.setValueAtTime(65, now);
-            osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+            osc.frequency.setValueAtTime(72, now);
+            osc.frequency.exponentialRampToValueAtTime(34, now + 0.25);
 
-            // ローパスフィルターでこもった不気味な音に
             const filter = audioCtx.createBiquadFilter();
             filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(180, now);
+            filter.frequency.setValueAtTime(160, now);
 
             gain.gain.setValueAtTime(0.28, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
 
             osc.connect(filter);
             filter.connect(gain);
             gain.connect(audioCtx.destination);
             osc.start(now);
-            osc.stop(now + 0.4);
+            osc.stop(now + 0.3);
         }
 
-        // 逆ジャンプスケア音（「ぽよん！」＋明るいファンファーレ風和音）
-        function playCuteReverseScareSound() {
+        // 正解時の明るくコミカルな逆ジャンプスケア音
+        function playCutePopSound() {
             initAudio();
             const now = audioCtx.currentTime;
 
-            // 1. ぽよん！という跳ねる音
-            const boing = audioCtx.createOscillator();
-            const boingGain = audioCtx.createGain();
-            boing.type = 'sine';
-            boing.frequency.setValueAtTime(180, now);
-            boing.frequency.exponentialRampToValueAtTime(520, now + 0.14);
-            boing.frequency.exponentialRampToValueAtTime(360, now + 0.28);
-            boingGain.gain.setValueAtTime(0.35, now);
-            boingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-            boing.connect(boingGain);
-            boingGain.connect(audioCtx.destination);
-            boing.start(now);
-            boing.stop(now + 0.35);
+            // きゅっ/ぽよん！という跳ねる音
+            const squeak = audioCtx.createOscillator();
+            const squeakGain = audioCtx.createGain();
+            squeak.type = 'sine';
+            squeak.frequency.setValueAtTime(220, now);
+            squeak.frequency.exponentialRampToValueAtTime(740, now + 0.12);
+            squeak.frequency.exponentialRampToValueAtTime(460, now + 0.26);
+            squeakGain.gain.setValueAtTime(0.32, now);
+            squeakGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            squeak.connect(squeakGain);
+            squeakGain.connect(audioCtx.destination);
+            squeak.start(now);
+            squeak.stop(now + 0.3);
 
-            // 2. 明るいファンファーレ和音（ド・ミ・ソ・高いド）
-            const notes = [523.25, 659.25, 783.99, 1046.50];
-            notes.forEach((freq, idx) => {
+            // 明るいチャイム和音
+            const notes = [523.25, 659.25, 783.99, 1046.5];
+            notes.forEach((freq, i) => {
                 const osc = audioCtx.createOscillator();
                 const gain = audioCtx.createGain();
                 osc.type = 'triangle';
-                const start = now + 0.08 + idx * 0.06;
+                const start = now + 0.06 + i * 0.055;
                 osc.frequency.setValueAtTime(freq, start);
                 gain.gain.setValueAtTime(0.001, start);
-                gain.gain.linearRampToValueAtTime(0.18, start + 0.03);
-                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.55);
+                gain.gain.linearRampToValueAtTime(0.18, start + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.001, start + 0.5);
                 osc.connect(gain);
                 gain.connect(audioCtx.destination);
                 osc.start(start);
-                osc.stop(start + 0.6);
+                osc.stop(start + 0.52);
             });
         }
 
         /**
-         * ステージ開始・リセット処理
+         * ステージ初期化・リセット
          */
         function loadStage(index) {
             const stage = STAGES[index];
+            const target = stage.targets[0];
             isCleared = false;
 
-            // ヒントタイマーをリセット
             if (hintTimer) clearTimeout(hintTimer);
             targetHotspot.classList.remove('target-hint-active');
 
-            // ターゲット座標を反映
-            const t = stage.targets[0];
-            targetHotspot.style.left = `${t.x}%`;
-            targetHotspot.style.top = `${t.y}%`;
-            targetHotspot.style.width = `${t.sizePercent}%`;
-            targetHotspot.style.height = `${t.sizePercent}%`;
+            targetHotspot.style.left = `${target.x}%`;
+            targetHotspot.style.top = `${target.y}%`;
+            targetHotspot.style.width = `${target.radius * 2}%`;
+            targetHotspot.style.height = `${target.radius * 2}%`;
 
-            // オーバーレイ非表示
             resultOverlay.classList.add('hidden');
+            previewBox.classList.add('hidden');
             popupContainer.classList.remove('popup-animate');
-            gameContainer.classList.remove('shake-active');
-            flashOverlay.classList.remove('flash-active');
-            resultCaption.textContent = stage.caption;
-
-            // 数秒後に正解の場所が微弱に光って震えるヒント発動
-            hintTimer = setTimeout(() => {
-                if (!isCleared) {
-                    targetHotspot.classList.add('target-hint-active');
-                }
-            }, stage.hintDelayMs);
-        }
-
-        /**
-         * 正解タップ時：逆ジャンプスケア発動！
-         */
-        function triggerReverseJumpscare(e) {
-            if (e) e.stopPropagation();
-            if (isCleared) return;
-            isCleared = true;
-
-            if (hintTimer) clearTimeout(hintTimer);
-            targetHotspot.classList.remove('target-hint-active');
-
-            // 効果音再生
-            playCuteReverseScareSound();
-
-            // 画面シェイク＆白フラッシュ
-            gameContainer.classList.add('shake-active');
-            flashOverlay.classList.add('flash-active');
-
-      
+            gameContainer.classList.remove('scare-shake-active');
+            flashOverlay.classList.remove('flash-ac
